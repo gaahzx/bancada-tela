@@ -1,0 +1,35 @@
+name: provar
+on:
+  push:
+    branches: ['w/**', 'm/**', 'i/**']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  provar:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - name: Abrir
+        env: { SENHA: '${{ secrets.SENHA }}' }
+        run: mkdir obra && openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -md sha256 -pass env:SENHA -in pacote.bin | tar xzf - -C obra
+      - name: Provar
+        run: cd obra && mkdir -p resultado && bash rodar.sh > resultado/saida.txt 2>&1
+      - name: Fechar
+        if: always()
+        env: { SENHA: '${{ secrets.SENHA }}' }
+        run: tar czf - -C obra resultado | openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -md sha256 -salt -pass env:SENHA -out resultado.bin
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: resultado, path: resultado.bin, retention-days: 1 }

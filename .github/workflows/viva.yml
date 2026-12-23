@@ -1,0 +1,30 @@
+name: viva
+on:
+  push:
+    branches: ['v/**']
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  viva:
+    runs-on: macos-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - name: Abrir
+        env: { SENHA: '${{ secrets.SENHA }}' }
+        run: mkdir obra && openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -md sha256 -pass env:SENHA -in pacote.bin | tar xzf - -C obra
+      - name: Preparar
+        run: bash obra/preparar.sh > /dev/null 2>&1
+      - name: Ficar
+        env: { SENHA: '${{ secrets.SENHA }}' }
+        run: python -u obra/ficar.py leitura 150 60
